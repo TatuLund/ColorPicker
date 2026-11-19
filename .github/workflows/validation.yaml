@@ -10,12 +10,45 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Set up JDK 21
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: 'adopt'
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@latest
+        with:
+          chrome-version: stable
+      - name: Cache Maven repository
+        uses: actions/cache@v5
+        with:
+          path: ${{ env.USERPROFILE }}\.m2\repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+      - name: Cache frontend dependencies
+        uses: actions/cache@v5
+        with:
+          path: |
+            node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/package.json', '**/pnpm-workspace.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-node-modules-
       - name: Build with Maven
-        run: mvn --batch-mode --update-snapshots package
-        
+        run: mvn --batch-mode --update-snapshots install -DskipTests
+      - name: Run tests
+        run: mvn --batch-mode verify -Pit
+      - name: Upload error screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: error-screenshots
+          path: error-screenshots
+      - name: Publish Test Results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: |
+            target/surefire-reports/*.xml
+            target/failsafe-reports/TEST-*.xml

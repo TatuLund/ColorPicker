@@ -199,7 +199,7 @@ export class ColorPicker extends ThemeDetectionMixin(
   }
 
   firstUpdated() {
-    this._tooltipController = new TooltipController(this, "tooltip");
+    this._tooltipController = new TooltipController(this);
     this.addController(this._tooltipController);
     this._tooltipController.setShouldShow(
       (target) => !(target as ColorPicker)._comboBox.opened
@@ -354,8 +354,8 @@ export class ColorPicker extends ThemeDetectionMixin(
       return;
     }
     if (this._comboBox.opened) {
-      const captionElements =
-        this._comboBox._scroller.getElementsByClassName("color-caption");
+      // @ts-expect-error
+      const captionElements = this._comboBox._scroller.getElementsByClassName("color-caption");
       for (let i = 0; i < captionElements.length; i++) {
         if (captionElements[i].captionMode === "HTML") {
           captionElements[i].children[0].innerHTML = captionElements[i].caption;
@@ -378,7 +378,7 @@ export class ColorPicker extends ThemeDetectionMixin(
         .helperText="${this.helperText}"
         .errorMessage="${this.errorMessage}"
         readonly=${ifDefined(this.readonly)}
-        disabled=${ifDefined(this.disabled)}
+        ?disabled=${this.disabled}
         invalid=${ifDefined(this.invalid)}
         ?required=${this.required}
         theme="${ifDefined(this.theme)}"
@@ -388,7 +388,7 @@ export class ColorPicker extends ThemeDetectionMixin(
             id="colorpicker"
             part="colorpicker"
             ?readonly=${this.readonly}
-            disabled=${ifDefined(this.disabled)}
+            ?disabled=${this.disabled}
             invalid=${ifDefined(this.invalid)}
             theme="${ifDefined(this.theme)}"
             type="color"
@@ -402,7 +402,7 @@ export class ColorPicker extends ThemeDetectionMixin(
             id="combobox"
             allow-custom-value
             ?readonly=${this.readonly}
-            disabled=${ifDefined(this.disabled)}
+            ?disabled=${this.disabled}
             invalid=${ifDefined(this.invalid)}
             theme="${ifDefined(this.theme)}"
             .items="${this._stripHtml(this.presets)}"

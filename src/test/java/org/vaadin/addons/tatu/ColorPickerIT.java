@@ -2,13 +2,12 @@ package org.vaadin.addons.tatu;
 
 import java.io.IOException;
 
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementNotInteractableException;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.NoSuchElementException;
-import org.openqa.selenium.NotFoundException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -18,6 +17,7 @@ import com.vaadin.flow.component.checkbox.testbench.CheckboxGroupElement;
 import com.vaadin.flow.component.combobox.testbench.ComboBoxElement;
 import com.vaadin.flow.component.customfield.testbench.CustomFieldElement;
 import com.vaadin.flow.component.notification.testbench.NotificationElement;
+import com.vaadin.testbench.BrowserTest;
 import com.vaadin.testbench.TestBenchElement;
 import com.vaadin.testbench.screenshot.ImageFileUtil;
 
@@ -34,212 +34,220 @@ public class ColorPickerIT extends AbstractViewTest {
         super("");
     }
 
-    @Override
-    public void setup() throws Exception {
-        super.setup();
-
-        colorPicker = $(ColorPickerElement.class).first();
+    @BeforeEach
+    public void init() {
+        colorPicker = $(ColorPickerElement.class).single();
         field = colorPicker.getFieldWrapper();
         options = $(CheckboxGroupElement.class).id("options");
         variants = $(CheckboxGroupElement.class).id("variants");
-
-        // Hide dev mode gizmo, it would interfere screenshot tests
-        try {
-            $("vaadin-dev-tools").first().setProperty("hidden", true);
-        } catch (NotFoundException e) {
-
-        }
     }
 
-    @Test
+    @BrowserTest
     public void componentWorks() {
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 colorPicker.$(TestBenchElement.class).all().size() > 0);
         TestBenchElement picker = colorPicker.getPicker();
-        Assert.assertEquals("Input is not a color picker", "color",
-                picker.getDomAttribute("type"));
+        Assertions.assertEquals("color", picker.getDomAttribute("type"),
+                "Input is not a color picker");
     }
 
-    @Test
+    @BrowserTest
     public void themeAttributeGetsPropagated() {
         colorPicker.setProperty("theme", "theme");
-        Assert.assertEquals("theme",
+        Assertions.assertEquals("theme",
                 colorPicker.getComboBox().getDomAttribute("theme"));
-        Assert.assertEquals("theme",
+        Assertions.assertEquals("theme",
                 colorPicker.getPicker().getDomAttribute("theme"));
-        Assert.assertEquals("theme",
+        Assertions.assertEquals("theme",
                 colorPicker.getFieldWrapper().getDomAttribute("theme"));
     }
 
-    @Test
+    @BrowserTest
     public void disabledAttributeGetsPropagated() {
         options.selectByText("Disabled");
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getComboBox().getDomAttribute("disabled"));
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getPicker().getDomAttribute("disabled"));
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getFieldWrapper().getDomAttribute("disabled"));
-        options.deselectByText("Disabled");
+
         clear();
-        Assert.assertTrue(colorPicker.getComboBox().getPropertyBoolean("disabled"));
-        Assert.assertTrue(
+        Assertions.assertFalse(
+                colorPicker.getComboBox().getPropertyBoolean("disabled"));
+        Assertions.assertFalse(
                 colorPicker.getPicker().getPropertyBoolean("disabled"));
-        Assert.assertEquals("true",
-                colorPicker.getFieldWrapper().getDomAttribute("disabled"));
+        Assertions.assertNull(field.getDomAttribute("disabled"));
+
+        colorPicker.selectPreset("Color 2");
+        Assertions.assertEquals("#ff0000",
+                colorPicker.getPicker().getPropertyString("value"));
     }
 
-    @Test
+    @BrowserTest
     public void invalidAttributeGetsPropagated() {
         options.selectByText("Invalid");
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getComboBox().getDomAttribute("invalid"));
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getPicker().getDomAttribute("invalid"));
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getFieldWrapper().getDomAttribute("invalid"));
         clear();
-        Assert.assertNull(
+        Assertions.assertNull(
                 colorPicker.getComboBox().getDomAttribute("invalid"));
-        Assert.assertNull(
-                colorPicker.getPicker().getDomAttribute("invalid"));
-        Assert.assertNull(
+        Assertions
+                .assertNull(colorPicker.getPicker().getDomAttribute("invalid"));
+        Assertions.assertNull(
                 colorPicker.getFieldWrapper().getDomAttribute("invalid"));
     }
 
-    @Test
+    @BrowserTest
     public void requiredAttributeGetsPropagated() {
         options.selectByText("Required");
-        Assert.assertEquals("true",
+        Assertions.assertEquals("true",
                 colorPicker.getFieldWrapper().getDomAttribute("required"));
         clear();
-        Assert.assertEquals(null,
+        Assertions.assertEquals(null,
                 colorPicker.getFieldWrapper().getDomAttribute("required"));
     }
 
-    @Test
+    @BrowserTest
     public void presetWorks() {
         colorPicker.selectPreset("Color 1");
         NotificationElement notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Color was not set", "#00ff00",
-                notification.getText());
-        Assert.assertEquals("Color value was not propagated to picker",
-                "#00ff00", colorPicker.getPicker().getPropertyString("value"));
+        Assertions.assertEquals("#00ff00", notification.getText(),
+                "Color was not set");
+        Assertions.assertEquals("#00ff00",
+                colorPicker.getPicker().getPropertyString("value"),
+                "Color value was not propagated to picker");
         colorPicker.setProperty("nocssinput", true);
         colorPicker.selectPreset("Color 2");
         notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Color was not set", "#ff0000",
-                notification.getText());
-        Assert.assertEquals("Color value was not propagated to picker",
-                "#ff0000", colorPicker.getPicker().getPropertyString("value"));
+        Assertions.assertEquals("#ff0000", notification.getText(),
+                "Color was not set");
+        Assertions.assertEquals("#ff0000",
+                colorPicker.getPicker().getPropertyString("value"),
+                "Color value was not propagated to picker");
         colorPicker.focus();
         colorPicker.sendKeys("Color 1");
         colorPicker.sendKeys(Keys.TAB);
         notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Color was not set", "#00ff00",
-                notification.getText());
+        Assertions.assertEquals("#00ff00", notification.getText(),
+                "Color was not set");
     }
 
-    @Test
+    @BrowserTest
     public void presetNotSelectedWhenDisabled() {
         options.selectByText("Disabled");
         colorPicker.selectPreset("Color 2");
         WebElement events = findElement(By.id("events"));
-        Assert.assertEquals("No event should be triggered", "",
-                events.getText());
+        Assertions.assertEquals("", events.getText(),
+                "No event should be triggered");
     }
 
-    @Test
+    @BrowserTest
     public void cssInputWorksByName() {
         colorPicker.focus();
         colorPicker.sendKeys("blue");
         colorPicker.sendKeys(Keys.TAB);
         NotificationElement notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Color was not converted correctly", "#0000ff",
-                notification.getText());
-        Assert.assertEquals("Color value was not propagated to picker",
-                "#0000ff", colorPicker.getPicker().getPropertyString("value"));
-        Assert.assertEquals("Input element should be emptied", "",
-                colorPicker.getComboBox().getInputElementValue());
+        Assertions.assertEquals("#0000ff", notification.getText(),
+                "Color was not converted correctly");
+        Assertions.assertEquals("#0000ff",
+                colorPicker.getPicker().getPropertyString("value"),
+                "Color value was not propagated to picker");
+        Assertions.assertEquals("",
+                colorPicker.getComboBox().getInputElementValue(),
+                "Input element should be emptied");
         colorPicker.focus();
         colorPicker.sendKeys("blue");
         colorPicker.sendKeys(Keys.TAB);
         WebElement events = findElement(By.id("events"));
-        Assert.assertEquals(
-                "New input with same value should not trigger new value change event",
-                "1", events.getText());
+        Assertions.assertEquals("1", events.getText(),
+                "New input with same value should not trigger new value change event");
     }
 
-    @Test
+    @BrowserTest
     public void noClearAndConvertToHex() {
         colorPicker.setProperty("noclear", true);
         options.selectByText("Value");
-        Assert.assertEquals("Input element should not be emptied", "#ffffff",
-                colorPicker.getComboBox().getInputElementValue());
+        Assertions.assertEquals("#ffffff",
+                colorPicker.getComboBox().getInputElementValue(),
+                "Input element should not be emptied");
 
         colorPicker.clear();
         colorPicker.sendKeys("blue");
         colorPicker.sendKeys(Keys.TAB);
-        Assert.assertEquals("Input element should not be emptied", "#0000ff",
-                colorPicker.getComboBox().getInputElementValue());
+        Assertions.assertEquals("#0000ff",
+                colorPicker.getComboBox().getInputElementValue(),
+                "Input element should not be emptied");
 
         colorPicker.focus();
         colorPicker.selectPreset("Color 2");
-        Assert.assertEquals("Input element should not be emptied", "#ff0000",
-                colorPicker.getComboBox().getInputElementValue());
+        Assertions.assertEquals("#ff0000",
+                colorPicker.getComboBox().getInputElementValue(),
+                "Input element should not be emptied");
     }
 
-    @Test(expected = ElementNotInteractableException.class)
+    @BrowserTest
     public void disabledinput() {
         options.selectByText("Disabled");
         colorPicker.focus();
-        colorPicker.sendKeys("brown");
+        Assertions.assertThrows(ElementNotInteractableException.class,
+                () -> colorPicker.sendKeys("brown"),
+                "Expected ElementNotInteractableException to be thrown");
     }
 
-    @Test
+    @BrowserTest
     public void cssInputWorksByRGB() {
         colorPicker.focus();
         colorPicker.sendKeys("rgb(0,255,255)");
         colorPicker.sendKeys(Keys.TAB);
         NotificationElement notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Color was not converted correctly", "#00ffff",
-                notification.getText());
-        Assert.assertEquals("Color value was not propagated to picker",
-                "#00ffff", colorPicker.getPicker().getPropertyString("value"));
-        Assert.assertEquals("Input element should be emptied", "",
-                colorPicker.getComboBox().getInputElementValue());
+        Assertions.assertEquals("#00ffff", notification.getText(),
+                "Color was not converted correctly");
+        Assertions.assertEquals("#00ffff", notification.getText(),
+                "Color was not converted correctly");
+        Assertions.assertEquals("#00ffff",
+                colorPicker.getPicker().getPropertyString("value"),
+                "Color value was not propagated to picker");
+        Assertions.assertEquals("",
+                colorPicker.getComboBox().getInputElementValue(),
+                "Input element should be emptied");
         WebElement events = findElement(By.id("events"));
         options.selectByText("Read only");
         colorPicker.focus();
         colorPicker.sendKeys("blue");
         colorPicker.sendKeys(Keys.TAB);
-        Assert.assertEquals("New input in readonly should not trigger event",
-                "1", events.getText());
+        Assertions.assertEquals("1", events.getText(),
+                "New input in readonly should not trigger event");
     }
 
-    @Test
+    @BrowserTest
     public void cssInputWorksByHSL() {
         colorPicker.focus();
         colorPicker.sendKeys("hsl(89, 43%, 51%)");
         colorPicker.sendKeys(Keys.TAB);
         NotificationElement notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Color was not converted correctly", "#84b84c",
-                notification.getText());
-        Assert.assertEquals("Color value was not propagated to picker",
-                "#84b84c", colorPicker.getPicker().getPropertyString("value"));
-        Assert.assertEquals("Input element should be emptied", "",
-                colorPicker.getComboBox().getInputElementValue());
+        Assertions.assertEquals("#84b84c", notification.getText(),
+                "Color was not converted correctly");
+        Assertions.assertEquals("#84b84c",
+                colorPicker.getPicker().getPropertyString("value"),
+                "Color value was not propagated to picker");
+        Assertions.assertEquals("",
+                colorPicker.getComboBox().getInputElementValue(),
+                "Input element should be emptied");
         WebElement events = findElement(By.id("events"));
         colorPicker.setProperty("nocssinput", true);
         colorPicker.focus();
         colorPicker.sendKeys("blue");
         colorPicker.sendKeys(Keys.TAB);
-        Assert.assertEquals(
-                "New input in when text input is disabled should not trigger event",
-                "1", events.getText());
+        Assertions.assertEquals("1", events.getText(),
+                "New input in when text input is disabled should not trigger event");
     }
 
-    @Test
+    @BrowserTest
     public void invalidCssInputIsDetected() {
         options.selectByText("Value");
 
@@ -248,213 +256,220 @@ public class ColorPickerIT extends AbstractViewTest {
         colorPicker.sendKeys(Keys.TAB);
 
         NotificationElement notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Invalid input was not detected", "null",
-                notification.getText());
-        Assert.assertEquals("New value should be null", null,
-                colorPicker.getPropertyString("color"));
-        Assert.assertTrue("Field should be invalid",
-                colorPicker.getPropertyBoolean("invalid"));
+        Assertions.assertEquals("null", notification.getText(),
+                "Invalid input was not detected");
+        Assertions.assertEquals(null, colorPicker.getPropertyString("color"),
+                "New value should be null");
+        Assertions.assertTrue(colorPicker.getPropertyBoolean("invalid"),
+                "Field should be invalid");
         options.deselectByText("Value");
         options.selectByText("Value");
         notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Valid value was not detected", "#ffffff",
-                notification.getText());
-        Assert.assertFalse("Field should be valid",
-                colorPicker.getPropertyBoolean("invalid"));
+        Assertions.assertEquals("#ffffff", notification.getText(),
+                "Valid value was not detected");
+        Assertions.assertFalse(colorPicker.getPropertyBoolean("invalid"),
+                "Field should be valid");
 
         colorPicker.focus();
         colorPicker.sendKeys("weriuouwqero");
         colorPicker.sendKeys(Keys.TAB);
         notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Invalid value was not detected", "null",
-                notification.getText());
-        Assert.assertEquals("New value should be null", null,
-                colorPicker.getPropertyString("color"));
-        Assert.assertTrue("Field should be invalid",
-                colorPicker.getPropertyBoolean("invalid"));
+        Assertions.assertEquals("null", notification.getText(),
+                "Invalid value was not detected");
+        Assertions.assertEquals(null, colorPicker.getPropertyString("color"),
+                "New value should be null");
+        Assertions.assertTrue(colorPicker.getPropertyBoolean("invalid"),
+                "Field should be invalid");
 
         colorPicker.focus();
         colorPicker.sendKeys("blue");
         colorPicker.sendKeys(Keys.TAB);
         notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Valid value was not detected", "#0000ff",
-                notification.getText());
-        Assert.assertFalse("Field should be valid",
-                colorPicker.getPropertyBoolean("invalid"));
+        Assertions.assertEquals("#0000ff", notification.getText(),
+                "Valid value was not detected");
+        Assertions.assertFalse(colorPicker.getPropertyBoolean("invalid"),
+                "Field should be valid");
+        Assertions.assertFalse(colorPicker.getPropertyBoolean("invalid"),
+                "Field should be valid");
     }
 
-    @Test
+    @BrowserTest
     public void helperTextWorks() {
         options.selectByText("Helper");
         String helperText = colorPicker.getHelperText();
-        Assert.assertEquals("Helper text is not correct.",
-                "Use this field to input a color.", helperText);
+        Assertions.assertEquals("Use this field to input a color.", helperText,
+                "Helper text is not correct.");
     }
 
-    @Test
+    @BrowserTest
     public void invalidAndErrorWorks() {
         options.selectByText("Invalid");
         options.selectByText("Error");
         String errorMessage = field.getPropertyString("errorMessage");
-        Assert.assertEquals("Error text is not correct.", "Error message.",
-                errorMessage);
-        Assert.assertEquals("ComboBox is not invalid.", true,
-                colorPicker.getComboBox().getPropertyBoolean("invalid"));
-        Assert.assertEquals("CustomField is not invalid.", true,
-                field.getPropertyBoolean("invalid"));
+        Assertions.assertEquals("Error message.", errorMessage,
+                "Error text is not correct.");
+        Assertions.assertEquals(true,
+                colorPicker.getComboBox().getPropertyBoolean("invalid"),
+                "ComboBox is not invalid.");
+        Assertions.assertEquals(true, field.getPropertyBoolean("invalid"),
+                "CustomField is not invalid.");
     }
 
-    @Test
+    @BrowserTest
     public void setValueFromServerWorks() {
         options.selectByText("Value");
         NotificationElement notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Value change did not have right color", "#ffffff",
-                notification.getText());
-        Assert.assertEquals("Color property was not set", "#ffffff",
-                colorPicker.getProperty("color"));
-        Assert.assertEquals(
-                "Color property was not propagated to input element", "#ffffff",
-                colorPicker.getPicker().getProperty("value"));
-        Assert.assertEquals("Color value was not propagated to picker",
-                "#ffffff", colorPicker.getPicker().getPropertyString("value"));
+        Assertions.assertEquals("#ffffff", notification.getText(),
+                "Value change did not have right color");
+        Assertions.assertEquals("#ffffff", colorPicker.getProperty("color"),
+                "Color property was not set");
+        Assertions.assertEquals("#ffffff",
+                colorPicker.getPicker().getProperty("value"),
+                "Color property was not propagated to input element");
+        Assertions.assertEquals("#ffffff",
+                colorPicker.getPicker().getPropertyString("value"),
+                "Color value was not propagated to picker");
     }
 
-    @Test
+    @BrowserTest
     public void setVariantsWorks() {
         variants.selectByText("COMPACT");
-        Assert.assertEquals("compact", colorPicker.getDomAttribute("theme"));
+        Assertions.assertEquals("compact",
+                colorPicker.getDomAttribute("theme"));
         ComboBoxElement combo = colorPicker.getComboBox();
         waitForElementInvisible(combo);
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerOpenScreenshotTest() throws IOException {
         colorPicker.openPopup();
         sleep();
-        Assert.assertTrue(testBench()
+        Assertions.assertTrue(testBench()
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-popup-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerWideScreenshotTest() throws IOException {
         options.selectByText("Wide");
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-wide-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerInvalidScreenshotTest() throws IOException {
         options.selectByText("Invalid");
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-invalid-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerReadOnlyScreenshotTest() throws IOException {
         options.selectByText("Read only");
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-readonly-" + browser + ".png")));
         options.deselectByText("Read only");
         clear();
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerDisabledScreenshotTest() throws IOException {
         options.selectByText("Disabled");
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-disabled-" + browser + ".png")));
-        options.deselectByText("Disabled");
         clear();
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerReadOnlyDisabledScreenshotTest() throws IOException {
         options.selectByText("Disabled");
         options.selectByText("Read only");
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-readonly-disabled-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerReadOnlyDisabledInvalidScreenshotTest()
             throws IOException {
         options.selectByText("Invalid");
         options.selectByText("Disabled");
         options.selectByText("Read only");
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-readonly-disabled-invalid-" + browser
                                 + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerThemableMixinScreenshotTest() throws IOException {
         clear();
         clear();
-        Assert.assertTrue(colorPicker
+        Assertions.assertTrue(colorPicker
                 .compareScreen(ImageFileUtil.getReferenceScreenshotFile(
                         "color-picker-border-" + browser + ".png")));
     }
 
-    @Test
+    @BrowserTest
     public void colorPickerLabelWorks() {
-        Assert.assertEquals("Initial label was not propagated", "Color",
-                field.getLabel());
+        Assertions.assertEquals("Color", field.getLabel(),
+                "Initial label was not propagated");
         field.setProperty("label", "Pick a color");
-        Assert.assertEquals("Label update was not propagated", "Pick a color",
-                field.getLabel());
+        Assertions.assertEquals("Pick a color", field.getLabel(),
+                "Label update was not propagated");
     }
 
-    @Test
+    @BrowserTest
     public void tooltipWorks() {
         Actions action = new Actions(getDriver());
         action.moveToElement(colorPicker).perform();
         TestBenchElement tooltip = colorPicker.$("vaadin-tooltip").first();
         waitUntil(driver -> tooltip.getDomAttribute("opened") != null);
-        Assert.assertNotNull(tooltip.getDomAttribute("opened"));
-        Assert.assertEquals("Correct tooltip was not found",
-                "This is color picker", tooltip.getText());
+        Assertions.assertNotNull(tooltip.getDomAttribute("opened"));
+        Assertions.assertEquals("This is color picker", tooltip.getText(),
+                "Correct tooltip was not found");
     }
 
-    @Test(expected = NoSuchElementException.class)
+    @BrowserTest
     public void tooltipNotShownWhenOpen() {
         colorPicker.openPopup();
         Actions action = new Actions(getDriver());
         action.moveToElement(colorPicker).perform();
-        $("vaadin-tooltip-overlay").first();
+        Assertions.assertThrows(NoSuchElementException.class,
+                () -> $("vaadin-tooltip-overlay").single(),
+                "Expected NoSuchElementException to be thrown");
     }
 
-    @Test
+    @BrowserTest
     public void focusBlurEventWork() {
         clear();
         clear();
         colorPicker.getPicker().focus();
-        NotificationElement notification = $(NotificationElement.class).first();
-        Assert.assertEquals("Focus event not triggered on Picker", "Focused",
-                notification.getText());
+        NotificationElement notification = $(NotificationElement.class)
+                .single();
+        Assertions.assertEquals("Focused: true", notification.getText(),
+                "Focus event not triggered on Picker");
         colorPicker.getComboBox().focus();
         notification = $(NotificationElement.class).get(1);
-        Assert.assertEquals("Blur event not triggered on Picker", "Blurred",
-                notification.getText());
+        Assertions.assertEquals("Blurred", notification.getText(),
+                "Blur event not triggered on Picker");
         notification = $(NotificationElement.class).get(2);
-        Assert.assertEquals("Blur event not triggered on ComboBox", "Focused",
-                notification.getText());
+        Assertions.assertEquals("Focused: true", notification.getText(),
+                "Blur event not triggered on ComboBox");
         colorPicker.getComboBox().sendKeys(Keys.TAB);
         notification = $(NotificationElement.class).last();
-        Assert.assertEquals("Blur event not triggered on ComboBox", "Blurred",
-                notification.getText());
+        Assertions.assertEquals("Blurred", notification.getText(),
+                "Blur event not triggered on ComboBox");
     }
 
     protected void waitForElementInvisible(final WebElement element) {

@@ -35,10 +35,14 @@ Chrome and Firefox.
 
 ## Development instructions
 
-JavaScript modules can either be published as an NPM package or be kept as local 
-files in your project. The local JavaScript modules should be put in 
+JavaScript and TypeScript modules can either be published as an NPM package or be kept as local
+files in your project. The local modules should be put in
 `src/main/resources/META-INF/frontend` so that they are automatically found and 
 used in the using application.
+
+This location is for bundled frontend sources. Reserve
+`src/main/resources/META-INF/resources` for runtime static resources; the old
+`META-INF/resources/frontend` bundle-source location is deprecated in Vaadin 25.
 
 If the modules are published then the package should be noted in the component 
 using the `@NpmPackage` annotation in addition to using `@JsModule` annotation.
@@ -47,6 +51,10 @@ using the `@NpmPackage` annotation in addition to using `@JsModule` annotation.
 Starting the test/demo server:
 1. Run `mvn jetty:run`.
 2. Open http://localhost:8080 in the browser.
+
+To verify the disabled state in the demo, select **Disabled**, then click
+**Clear** without unchecking **Disabled** first. Both the color input and the
+preset dropdown should be usable again.
 
 Running unit and integration tests
 1. Run `mvn verify -Pit`.

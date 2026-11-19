@@ -14,14 +14,18 @@ import com.vaadin.flow.dom.ThemeList;
 
 import tools.jackson.databind.node.ArrayNode;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.vaadin.addons.tatu.ColorPicker.CaptionMode;
 import org.vaadin.addons.tatu.ColorPicker.ColorPreset;
 import org.vaadin.addons.tatu.ColorPicker.InputMode;
@@ -36,25 +40,24 @@ public class ColorPickerTest {
                         new ColorPreset("#ff0000", "Color 2")));
         ArrayNode presetsJson = (ArrayNode) colorPicker.getElement()
                 .getPropertyRaw("presets");
-        Assert.assertEquals("Array should have 2 items", 2,
-                presetsJson.size());
+        assertEquals(2, presetsJson.size(), "Array should have 2 items");
         var colorJson = presetsJson.get(0);
-        Assert.assertEquals("Color is not correct", "#00ff00",
-                colorJson.get("color").asString());
-        Assert.assertEquals("Caption is not correct", "Color 1",
-                colorJson.get("caption").asString());
+        assertEquals("#00ff00", colorJson.get("color").asString(),
+                "Color is not correct");
+        assertEquals("Color 1", colorJson.get("caption").asString(),
+                "Caption is not correct");
         colorJson = presetsJson.get(1);
-        Assert.assertEquals("Color is not correct", "#ff0000",
-                colorJson.get("color").asString());
-        Assert.assertEquals("Caption is not correct", "Color 2",
-                colorJson.get("caption").asString());
+        assertEquals("#ff0000", colorJson.get("color").asString(),
+                "Color is not correct");
+        assertEquals("Color 2", colorJson.get("caption").asString(),
+                "Caption is not correct");
     }
 
     @Test
     public void setValue_nullWorks() {
         ColorPicker colorPicker = new ColorPicker();
         colorPicker.setValue(null);
-        Assert.assertEquals(null, colorPicker.getValue());
+        assertEquals(null, colorPicker.getValue());
     }
 
     @Test
@@ -63,35 +66,37 @@ public class ColorPickerTest {
         AtomicInteger count = new AtomicInteger(0);
         colorPicker.addValueChangeListener(event -> {
             count.addAndGet(1);
-            Assert.assertEquals("Value is not #ffffff", "#ffffff",
-                    event.getValue());
+            assertEquals("#ffffff", event.getValue(), "Value is not #ffffff");
         });
         colorPicker.setValue("#ffffff");
-        Assert.assertEquals("Value change was not triggered", 1, count.get());
-        Assert.assertEquals("Value is not #ffffff", "#ffffff",
-                colorPicker.getValue());
+        assertEquals(1, count.get(), "Value change was not triggered");
+        assertEquals("#ffffff", colorPicker.getValue(), "Value is not #ffffff");
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void colorPicker_setValue_wrongFormat() {
         ColorPicker colorPicker = new ColorPicker();
-        colorPicker.setValue("blue");
+        assertThrows(IllegalArgumentException.class,
+                () -> colorPicker.setValue("blue"));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void colorPicker_setPreset_null() {
         ColorPicker colorPicker = new ColorPicker();
-        colorPicker.setPresets(null);
+        assertThrows(NullPointerException.class,
+                () -> colorPicker.setPresets(null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void colorPreset_setValue_wrongFormat() {
-        ColorPreset preset = new ColorPreset("blue", "Blue");
+        assertThrows(IllegalArgumentException.class,
+                () -> new ColorPreset("blue", "Blue"));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void colorPreset_setValue_null() {
-        ColorPreset preset = new ColorPreset(null, null);
+        assertThrows(NullPointerException.class,
+                () -> new ColorPreset(null, null));
     }
 
     @Test
@@ -100,7 +105,7 @@ public class ColorPickerTest {
         colorPicker.addThemeVariants(ColorPickerVariant.LUMO_SMALL);
 
         ThemeList themeNames = colorPicker.getThemeNames();
-        Assert.assertTrue(themeNames
+        assertTrue(themeNames
                 .contains(ColorPickerVariant.LUMO_SMALL.getVariantName()));
     }
 
@@ -110,17 +115,17 @@ public class ColorPickerTest {
         colorPicker.addThemeVariants(ColorPickerVariant.LUMO_SMALL);
         colorPicker.addThemeVariants(ColorPickerVariant.COMPACT);
         ThemeList themeNames = colorPicker.getThemeNames();
-        Assert.assertTrue(themeNames
+        assertTrue(themeNames
                 .contains(ColorPickerVariant.LUMO_SMALL.getVariantName()));
         themeNames = colorPicker.getThemeNames();
-        Assert.assertTrue(themeNames
+        assertTrue(themeNames
                 .contains(ColorPickerVariant.COMPACT.getVariantName()));
         colorPicker.removeThemeVariants(ColorPickerVariant.LUMO_SMALL);
 
         themeNames = colorPicker.getThemeNames();
-        Assert.assertFalse(themeNames
+        assertFalse(themeNames
                 .contains(ColorPickerVariant.LUMO_SMALL.getVariantName()));
-        Assert.assertTrue(themeNames
+        assertTrue(themeNames
                 .contains(ColorPickerVariant.COMPACT.getVariantName()));
     }
 
@@ -128,29 +133,27 @@ public class ColorPickerTest {
     public void noCssInputPropertySet() {
         ColorPicker colorPicker = new ColorPicker();
         colorPicker.setInputMode(InputMode.NOCSSINPUT);
-        Assert.assertTrue(
-                colorPicker.getElement().getProperty("nocssinput") != null);
+        assertTrue(colorPicker.getElement().getProperty("nocssinput") != null);
         colorPicker.setInputMode(InputMode.PRESETANDCSS);
-        Assert.assertTrue(
-                colorPicker.getElement().getProperty("nocssinput") == null);
+        assertTrue(colorPicker.getElement().getProperty("nocssinput") == null);
     }
 
     @Test
     public void invalidPropertySet() {
         ColorPicker colorPicker = new ColorPicker();
         colorPicker.setInvalid(true);
-        Assert.assertTrue(colorPicker.isInvalid());
+        assertTrue(colorPicker.isInvalid());
         colorPicker.setInvalid(false);
-        Assert.assertFalse(colorPicker.isInvalid());
+        assertFalse(colorPicker.isInvalid());
     }
 
     @Test
     public void errorMessageSet() {
         ColorPicker colorPicker = new ColorPicker();
         colorPicker.setErrorMessage("This is an error");
-        Assert.assertEquals("This is an error", colorPicker.getErrorMessage());
+        assertEquals("This is an error", colorPicker.getErrorMessage());
         colorPicker.setErrorMessage(null);
-        Assert.assertEquals(null, colorPicker.getErrorMessage());
+        assertEquals(null, colorPicker.getErrorMessage());
     }
 
     @Test
@@ -171,24 +174,24 @@ public class ColorPickerTest {
         ColorPicker colorPicker = new ColorPicker();
         ValidationResult status = colorPicker.getDefaultValidator().apply(null,
                 null);
-        Assert.assertFalse(status.isError());
+        assertFalse(status.isError());
         colorPicker.setInvalid(true);
         status = colorPicker.getDefaultValidator().apply(null, null);
-        Assert.assertTrue(status.isError());
+        assertTrue(status.isError());
     }
 
     @Test
     public void assertImplementedInterfaces() {
         ColorPicker colorPicker = new ColorPicker();
-        Assert.assertTrue(colorPicker instanceof HasTooltip);
-        Assert.assertTrue(colorPicker instanceof Focusable);
-        Assert.assertTrue(colorPicker instanceof HasValue);
-        Assert.assertTrue(colorPicker instanceof HasThemeVariant);
-        Assert.assertTrue(colorPicker instanceof HasTheme);
-        Assert.assertTrue(colorPicker instanceof HasHelper);
-        Assert.assertTrue(colorPicker instanceof HasSize);
-        Assert.assertTrue(colorPicker instanceof HasLabel);
-        Assert.assertTrue(colorPicker instanceof HasValidation);
+        assertTrue(colorPicker instanceof HasTooltip);
+        assertTrue(colorPicker instanceof Focusable);
+        assertTrue(colorPicker instanceof HasValue);
+        assertTrue(colorPicker instanceof HasThemeVariant);
+        assertTrue(colorPicker instanceof HasTheme);
+        assertTrue(colorPicker instanceof HasHelper);
+        assertTrue(colorPicker instanceof HasSize);
+        assertTrue(colorPicker instanceof HasLabel);
+        assertTrue(colorPicker instanceof HasValidation);
     }
 
     @Test
@@ -196,6 +199,6 @@ public class ColorPickerTest {
         ColorPreset preset = new ColorPreset("#ffffff",
                 "<b><img src=1 onerror=alert(document.domain)>Color 3</b>",
                 CaptionMode.HTML);
-        Assert.assertEquals("<b><img>Color 3</b>", preset.getCaption());
+        assertEquals("<b><img>Color 3</b>", preset.getCaption());
     }
 }

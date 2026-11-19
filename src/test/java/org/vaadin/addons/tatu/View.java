@@ -96,7 +96,7 @@ public class View extends VerticalLayout {
                 }
             } else {
                 focuseEventsEnabled = true;
-                colorPicker.addFocusListener(e -> Notification.show("Focused"));
+                colorPicker.addFocusListener(e -> Notification.show("Focused: "+e.isFromClient()));
                 colorPicker.addBlurListener(e -> Notification.show("Blurred"));
                 colorPicker.addThemeName("border");
                 clear.setText("Clear");
