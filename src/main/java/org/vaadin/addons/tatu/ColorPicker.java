@@ -4,6 +4,8 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.safety.Safelist;
@@ -13,8 +15,6 @@ import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.HasHelper;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.HasSize;
-import com.vaadin.flow.component.HasStyle;
-import com.vaadin.flow.component.HasTheme;
 import com.vaadin.flow.component.HasValidation;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -30,6 +30,7 @@ import com.vaadin.flow.data.binder.Validator;
 /**
  * A ColorPicker component.
  */
+@NullMarked
 @JsModule("./color-picker.ts")
 @Tag("color-picker")
 @Uses(ComboBox.class)
@@ -37,7 +38,7 @@ import com.vaadin.flow.data.binder.Validator;
 public class ColorPicker
         extends AbstractSinglePropertyField<ColorPicker, String>
         implements HasSize, HasValidation, Focusable<ColorPicker>, HasHelper,
-        HasLabel, HasTheme, HasStyle, HasThemeVariant<ColorPickerVariant>,
+        HasLabel, HasThemeVariant<ColorPickerVariant>,
         HasValidator<String>, HasTooltip {
 
     /**
@@ -66,10 +67,10 @@ public class ColorPicker
          * Constructor.
          * 
          * @param color
-         *            Color value in six digits hex string, e.g. #ffffff, not
-         *            null.
+         *                Color value in six digits hex string, e.g. #ffffff, not
+         *                null.
          * @param caption
-         *            Displayed name of the color, not null.
+         *                Displayed name of the color, not null.
          */
         public ColorPreset(String color, String caption) {
             setColor(color);
@@ -80,12 +81,12 @@ public class ColorPicker
          * Constructor with @see CaptionMode
          * 
          * @param color
-         *            Color value in six digits hex string, e.g. #ffffff, not
-         *            null.
+         *                    Color value in six digits hex string, e.g. #ffffff, not
+         *                    null.
          * @param caption
-         *            Displayed name of the color, not null.
+         *                    Displayed name of the color, not null.
          * @param captionMode
-         *            The CaptionMode, @see CaptionMode
+         *                    The CaptionMode, @see CaptionMode
          */
         public ColorPreset(String color, String caption,
                 CaptionMode captionMode) {
@@ -107,11 +108,11 @@ public class ColorPicker
          * Set color value for the preset.
          * 
          * @param color
-         *            Color in six digits hex string, e.g. #ffffff, not null.
+         *              Color in six digits hex string, e.g. #ffffff, not null.
          * @throws IllegalArgumentException
-         *             when color string does not match pattern.
+         *                                  when color string does not match pattern.
          * @throws NullPointerException
-         *             when color is null.
+         *                                  when color is null.
          */
         public void setColor(String color) {
             Objects.requireNonNull(color, "color can't be null");
@@ -136,9 +137,9 @@ public class ColorPicker
          * Set the caption of the color.
          * 
          * @param caption
-         *            Displayed name of the color, not null.
+         *                Displayed name of the color, not null.
          * @throws NullPointerException
-         *             when caption is null
+         *                              when caption is null
          */
         public void setCaption(String caption) {
             Objects.requireNonNull(caption, "caption can't be null");
@@ -152,7 +153,7 @@ public class ColorPicker
          * Set the @see CaptionMode
          * 
          * @param captionMode
-         *            CaptionMode.
+         *                    CaptionMode.
          */
         public void setCaptionMode(CaptionMode captionMode) {
             this.captionMode = captionMode;
@@ -186,7 +187,7 @@ public class ColorPicker
     }
 
     @Override
-    public void setValue(String value) {
+    public void setValue(@Nullable String value) {
         if (value == null) {
             super.setValue(null);
         } else if (value.matches("#......")) {
@@ -203,9 +204,9 @@ public class ColorPicker
      * @see ColorPreset
      * 
      * @param presets
-     *            List of ColorPreset, not null
+     *                List of ColorPreset, not null
      * @throws NullPointerException
-     *             when presets is null
+     *                              when presets is null
      */
     public void setPresets(List<ColorPreset> presets) {
         Objects.requireNonNull(presets, "presets can't be null");
@@ -213,11 +214,12 @@ public class ColorPicker
     }
 
     @Override
-    public void setErrorMessage(String errorMessage) {
+    public void setErrorMessage(@Nullable String errorMessage) {
         getElement().setProperty("errorMessage", errorMessage);
     }
 
     @Override
+    @Nullable
     public String getErrorMessage() {
         return getElement().getProperty("errorMessage");
     }
@@ -240,7 +242,7 @@ public class ColorPicker
      * Defines the input mode of the text field.
      * 
      * @param inputMode
-     *            The input mode.
+     *                  The input mode.
      */
     public void setInputMode(InputMode inputMode) {
         if (inputMode == InputMode.NOCSSINPUT) {
@@ -254,7 +256,7 @@ public class ColorPicker
      * Set to true in order not to clear the input after color entry.
      * 
      * @param noclear
-     *            boolean value.
+     *                boolean value.
      */
     public void setNoClear(boolean noclear) {
         if (noclear) {
@@ -269,7 +271,7 @@ public class ColorPicker
         return (value, context) -> checkValidity(value);
     }
 
-    private ValidationResult checkValidity(String value) {
+    private ValidationResult checkValidity(@Nullable String value) {
         boolean invalid = this.isInvalid() && value == null;
         if (!invalid) {
             return ValidationResult.ok();
