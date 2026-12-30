@@ -26,6 +26,10 @@ import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.data.binder.HasValidator;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.Validator;
+import com.vaadin.flow.signals.Signal;
+import com.vaadin.flow.signals.function.ValueModifier;
+import com.vaadin.flow.signals.local.ListSignal;
+import com.vaadin.flow.signals.local.ValueSignal;
 
 /**
  * A ColorPicker component.
@@ -170,6 +174,50 @@ public class ColorPicker
         public CaptionMode getCaptionMode() {
             return captionMode;
         }
+
+        /**
+         * Bind the given color presets with a ListSignal. The returned signal
+         * allows per-entry reactive updates of the presets: entries can be
+         * mutated via {@link ValueSignal#modify(ValueModifier)}, replaced with
+         * {@link ValueSignal#set(Object)}, inserted, removed or cleared.
+         * <p>
+         * The signal can be bound to a ColorPicker with
+         * {@link ColorPicker#bindPresets(ListSignal)}, which then keeps the
+         * client side presets in sync with the signal.
+         * <p>
+         * Note that a ListSignal is UI-local state and non-serializable.
+         * 
+         * @param presets
+         *                List of ColorPreset to bind, not null
+         * @return a ListSignal containing the given presets and a writable
+         *         signal for each entry, never null
+         * @throws NullPointerException
+         *                              when presets is null
+         * @since 2.2
+         */
+        public static ListSignal<ColorPreset> bindPresets(
+                List<ColorPreset> presets) {
+            Objects.requireNonNull(presets, "presets can't be null");
+            ListSignal<ColorPreset> signal = new ListSignal<>();
+            signal.insertAllLast(presets);
+            return signal;
+        }
+
+        /**
+         * Bind the given color presets with a ListSignal. See
+         * {@link #bindPresets(List)} for details.
+         * 
+         * @param presets
+         *                ColorPreset values to bind, not null
+         * @return a ListSignal containing the given presets and a writable
+         *         signal for each entry, never null
+         * @since 2.2
+         */
+        public static ListSignal<ColorPreset> bindPresets(
+                ColorPreset... presets) {
+            Objects.requireNonNull(presets, "presets can't be null");
+            return bindPresets(List.of(presets));
+        }
     }
 
     /**
@@ -213,6 +261,33 @@ public class ColorPicker
         getElement().setPropertyList("presets", presets);
     }
 
+    /**
+     * Bind predefined color presets with a ListSignal. The component keeps
+     * the client side presets in sync with the signal: structural changes
+     * (insert, remove, clear) and value changes of individual entries (e.g.
+     * via {@link ValueSignal#modify(ValueModifier)} or
+     * {@link ValueSignal#set(Object)}) are propagated to the client.
+     * <p>
+     * The binding can be created with
+     * {@link ColorPreset#bindPresets(List)}. The effect is tied to the
+     * lifecycle of this component and stops when the component is detached.
+     * <p>
+     * Note that a ListSignal is UI-local state and non-serializable.
+     * 
+     * @param presets
+     *                ListSignal of ColorPreset, not null
+     * @throws NullPointerException
+     *                              when presets is null
+     * @since 2.2
+     */
+    public void bindPresets(ListSignal<ColorPreset> presets) {
+        Objects.requireNonNull(presets, "presets can't be null");
+        Signal.effect(this, () -> {
+            getElement().setPropertyList("presets",
+                    presets.getValues().toList());
+        });
+    }
+
     @Override
     public void setErrorMessage(@Nullable String errorMessage) {
         getElement().setProperty("errorMessage", errorMessage);
@@ -253,6 +328,28 @@ public class ColorPicker
     }
 
     /**
+     * Bind the input mode of the text field with a ValueSignal. The
+     * component keeps the client side input mode in sync with the signal:
+     * every {@link ValueSignal#set(Object)} or {@link ValueSignal#modify(ValueModifier)}
+     * is propagated to the client.
+     * <p>
+     * The effect is tied to the lifecycle of this component and stops when
+     * the component is detached.
+     * <p>
+     * Note that a ValueSignal is UI-local state and non-serializable.
+     * 
+     * @param inputMode
+     *                  ValueSignal of {@link InputMode}, not null
+     * @throws NullPointerException
+     *                              when inputMode is null
+     * @since 2.1
+     */
+    public void bindInputMode(ValueSignal<InputMode> inputMode) {
+        Objects.requireNonNull(inputMode, "inputMode can't be null");
+        Signal.effect(this, () -> setInputMode(inputMode.get()));
+    }
+
+    /**
      * Set to true in order not to clear the input after color entry.
      * 
      * @param noclear
@@ -264,6 +361,28 @@ public class ColorPicker
         } else {
             getElement().removeProperty("noclear");
         }
+    }
+
+    /**
+     * Bind the "no clear" behavior with a ValueSignal. The component keeps
+     * the client side behavior in sync with the signal: every
+     * {@link ValueSignal#set(Object)} or
+     * {@link ValueSignal#modify(ValueModifier)} is propagated to the client.
+     * <p>
+     * The effect is tied to the lifecycle of this component and stops when
+     * the component is detached.
+     * <p>
+     * Note that a ValueSignal is UI-local state and non-serializable.
+     * 
+     * @param noClear
+     *                ValueSignal of Boolean, not null
+     * @throws NullPointerException
+     *                              when noClear is null
+     * @since 2.1
+     */
+    public void bindNoClear(ValueSignal<Boolean> noClear) {
+        Objects.requireNonNull(noClear, "noClear can't be null");
+        Signal.effect(this, () -> setNoClear(noClear.get()));
     }
 
     @Override

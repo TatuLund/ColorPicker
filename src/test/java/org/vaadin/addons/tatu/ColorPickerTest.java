@@ -16,6 +16,7 @@ import tools.jackson.databind.node.ArrayNode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,12 +24,21 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.junit.jupiter.api.Test;
 import org.vaadin.addons.tatu.ColorPicker.CaptionMode;
 import org.vaadin.addons.tatu.ColorPicker.ColorPreset;
 import org.vaadin.addons.tatu.ColorPicker.InputMode;
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.function.DeploymentConfiguration;
+import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.signals.local.ListSignal;
+import com.vaadin.flow.signals.local.ValueSignal;
 
 public class ColorPickerTest {
 
@@ -85,6 +95,167 @@ public class ColorPickerTest {
         ColorPicker colorPicker = new ColorPicker();
         assertThrows(NullPointerException.class,
                 () -> colorPicker.setPresets(null));
+    }
+
+    @Test
+    public void bindPresets_initialPresetsAreSynced() {
+        ColorPicker colorPicker = new ColorPicker();
+        ListSignal<ColorPreset> presets = ColorPreset.bindPresets(Arrays
+                .asList(new ColorPreset("#00ff00", "Color 1"),
+                        new ColorPreset("#ff0000", "Color 2")));
+        colorPicker.bindPresets(presets);
+
+        ArrayNode presetsJson = (ArrayNode) colorPicker.getElement()
+                .getPropertyRaw("presets");
+        assertEquals(2, presetsJson.size(), "Array should have 2 items");
+        assertEquals("#00ff00", presetsJson.get(0).get("color").asString(),
+                "Color is not correct");
+        assertEquals("#ff0000", presetsJson.get(1).get("color").asString(),
+                "Color is not correct");
+    }
+
+    @Test
+    public void bindPresets_varargsFactory() {
+        ListSignal<ColorPreset> presets = ColorPreset.bindPresets(
+                new ColorPreset("#00ff00", "Color 1"),
+                new ColorPreset("#ff0000", "Color 2"));
+        assertEquals(2, presets.peekValues().count(),
+                "Signal should have 2 entries");
+    }
+
+    /**
+     * Attach a ColorPicker to a UI that simulates a locked session, so
+     * that signal effects tied to the component run synchronously.
+     */
+    private static ColorPicker attachToSimulatedUI() {
+        ColorPicker colorPicker = new ColorPicker();
+        // Session without a service needs lock instance and
+        // configuration overrides
+        VaadinSession session = new VaadinSession(null) {
+            private final ReentrantLock lock = new ReentrantLock();
+
+            @Override
+            public Lock getLockInstance() {
+                return lock;
+            }
+
+            @Override
+            public DeploymentConfiguration getConfiguration() {
+                return null;
+            }
+        };
+        session.lock();
+        UI ui = new UI();
+        ui.getInternals().setSession(session);
+        UI.setCurrent(ui);
+        ui.add(colorPicker);
+        return colorPicker;
+    }
+
+    @Test
+    public void bindPresets_entryChangeIsSynced() {
+        ColorPicker colorPicker = attachToSimulatedUI();
+        try {
+            ListSignal<ColorPreset> presets = ColorPreset
+                    .bindPresets(new ColorPreset("#00ff00", "Color 1"));
+            colorPicker.bindPresets(presets);
+
+            ValueSignal<ColorPreset> entry = presets.peek().get(0);
+            entry.set(new ColorPreset("#ffffff", "Color 1"));
+
+            ArrayNode presetsJson = (ArrayNode) colorPicker.getElement()
+                    .getPropertyRaw("presets");
+            assertEquals(1, presetsJson.size(), "Array should have 1 item");
+            assertEquals("#ffffff", presetsJson.get(0).get("color")
+                    .asString(), "Color was not updated");
+        } finally {
+            UI.setCurrent(null);
+        }
+    }
+
+    @Test
+    public void bindPresets_structuralChangeIsSynced() {
+        ColorPicker colorPicker = attachToSimulatedUI();
+        try {
+            ListSignal<ColorPreset> presets = ColorPreset
+                    .bindPresets(new ColorPreset("#00ff00", "Color 1"));
+            colorPicker.bindPresets(presets);
+
+            presets.insertLast(new ColorPreset("#ff0000", "Color 2"));
+            presets.clear();
+            presets.insertFirst(new ColorPreset("#0000ff", "Blue"));
+
+            ArrayNode presetsJson = (ArrayNode) colorPicker.getElement()
+                    .getPropertyRaw("presets");
+            assertEquals(1, presetsJson.size(), "Array should have 1 item");
+            assertEquals("#0000ff", presetsJson.get(0).get("color")
+                    .asString(), "Color was not updated");
+        } finally {
+            UI.setCurrent(null);
+        }
+    }
+
+    @Test
+    public void bindPresets_nullThrows() {
+        ColorPicker colorPicker = new ColorPicker();
+        assertThrows(NullPointerException.class,
+                () -> colorPicker.bindPresets(null));
+        assertThrows(NullPointerException.class,
+                () -> ColorPreset.bindPresets((List<ColorPreset>) null));
+    }
+
+    @Test
+    public void bindInputMode_valueChangesAreSynced() {
+        ColorPicker colorPicker = attachToSimulatedUI();
+        try {
+            ValueSignal<InputMode> inputMode = new ValueSignal<>(
+                    InputMode.PRESETANDCSS);
+            colorPicker.bindInputMode(inputMode);
+            assertNull(colorPicker.getElement().getProperty("nocssinput"),
+                    "Property should not be set for PRESETANDCSS");
+
+            inputMode.set(InputMode.NOCSSINPUT);
+            assertEquals("true",
+                    colorPicker.getElement().getProperty("nocssinput"),
+                    "Property should be set for NOCSSINPUT");
+
+            inputMode.set(InputMode.PRESETANDCSS);
+            assertNull(colorPicker.getElement().getProperty("nocssinput"),
+                    "Property should be removed again");
+        } finally {
+            UI.setCurrent(null);
+        }
+    }
+
+    @Test
+    public void bindNoClear_valueChangesAreSynced() {
+        ColorPicker colorPicker = attachToSimulatedUI();
+        try {
+            ValueSignal<Boolean> noClear = new ValueSignal<>(false);
+            colorPicker.bindNoClear(noClear);
+            assertNull(colorPicker.getElement().getProperty("noclear"),
+                    "Property should not be set for false");
+
+            noClear.set(true);
+            assertEquals("true",
+                    colorPicker.getElement().getProperty("noclear"),
+                    "Property should be set for true");
+
+            noClear.set(false);
+            assertNull(colorPicker.getElement().getProperty("noclear"),
+                    "Property should be removed again");
+        } finally {
+            UI.setCurrent(null);
+        }
+    }
+
+    @Test
+    public void bindSignals_nullThrows() {
+        ColorPicker colorPicker = new ColorPicker();
+        assertThrows(NullPointerException.class,
+                () -> colorPicker.bindInputMode(null));
+        assertThrows(NullPointerException.class,
+                () -> colorPicker.bindNoClear(null));
     }
 
     @Test
